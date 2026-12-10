@@ -183,3 +183,41 @@ if __name__ == "__main__":
     test_ml_features_and_dataset()
     test_recommend_all_bet_types()
     print("OK: all smoke tests passed")
+
+
+def test_paper_records_skip_box_with_prediction(tmp_path=None):
+    """見送りの箱も「もし買っていたら」として、見込み・判定つきで記録する."""
+    import tempfile
+    from itertools import combinations
+    from keiba_ai import paper
+    from keiba_ai.betting import wide_box
+    from keiba_ai.ev import fair_win_probs, wide_prob
+    from keiba_ai.odds import OddsBook
+
+    rows = [{"馬番": n, "馬名": f"馬{n}", "単勝": o} for n, o in
+            [(1, 2.0), (2, 4.0), (3, 6.0), (4, 8.0), (5, 20.0)]]
+
+    def entries(scale: float) -> list[dict]:
+        # ワイドのオッズ = フェアなオッズ（1/的中率）× scale
+        book = OddsBook(win={r["馬番"]: r["単勝"] for r in rows})
+        p = fair_win_probs(book.win)
+        for a, b in combinations(range(1, 6), 2):
+            o = round(scale / wide_prob(p, a, b), 1)
+            book.wide[frozenset((a, b))] = (o, o + 0.5)
+        wb = wide_box(rows, book, bankroll=1500)
+        return paper.build_entries("202612110304170401", "帯広1R", rows, book, wb, None, source="live")
+
+    low = [e for e in entries(0.6) if e["kind"] == "wide"]   # フェアより安い → 見送り
+    assert len(low) == 1 and low[0]["strategy"] == paper.BOX_SKIP and low[0]["judge"] == "skip"
+    assert low[0]["pred_hit"] > 0 and low[0]["synth"] > 0
+    assert sum(p["stake"] for p in low[0]["points"]) == 1500
+
+    high = [e for e in entries(1.4) if e["kind"] == "wide"]  # フェアより4割高い → 買い（従来どおりの戦略名）
+    assert len(high) == 1 and high[0]["strategy"] == paper.BOX and high[0]["judge"] == "buy"
+
+    # 同じレースを判定し直したら、未採点の分は最新の判定に置き換わる（買い→見送り）
+    path = Path(tempfile.mkdtemp()) / "paper.jsonl"
+    paper.record(high, path)
+    paper.record(low, path)
+    got = paper.load(path)
+    assert [r["strategy"] for r in got] == [paper.BOX_SKIP]

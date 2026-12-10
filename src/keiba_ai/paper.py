@@ -5,6 +5,8 @@ predict / scan で出た「買い」をその時のオッズつきで記録し�
 
 戦略:
   ワイド3頭BOX   … wide_box が「買い」判定のとき、3点を表示どおりの金額で
+  ワイド3頭BOX(見送り)・(再確認) … 同じ箱を「もし買っていたら」として記録（判定の比べ用）。
+                   ワイドBOXの記録には見込みの的中率(pred_hit)・合成オッズ(synth)・判定(judge)も残す
   複勝・馬連・三連複(EV妙味) … 券種比較で EV1.0〜2.0 のベスト1点を100円（EV2超は未成熟オッズとして除外）
   複勝(1番人気)  … 比較の基準。毎回 1番人気の複勝を100円
 
@@ -26,8 +28,11 @@ KIND_OF = {"複勝": "place", "ワイド": "wide", "馬連": "quinella", "三連
 EV_STRATEGIES = ("複勝", "馬連", "三連複")
 BASELINE = "複勝(1番人気)"
 BOX = "ワイド3頭BOX"
+BOX_SKIP = "ワイド3頭BOX(見送り)"
+BOX_RECHECK = "ワイド3頭BOX(再確認)"
+BOX_BY_STATUS = {"buy": BOX, "skip": BOX_SKIP, "recheck": BOX_RECHECK}
 MODEL_TAG = f"着順補正 α{WIN_ALPHA}/λ{LAMBDA2}/{LAMBDA3}"  # 確率モデルが変わったら成績を分けて集計する
-STRATEGY_ORDER = (BOX, "複勝(EV妙味)", "馬連(EV妙味)", "三連複(EV妙味)", BASELINE)
+STRATEGY_ORDER = (BOX, BOX_RECHECK, BOX_SKIP, "複勝(EV妙味)", "馬連(EV妙味)", "三連複(EV妙味)", BASELINE)
 
 
 def build_entries(race_id: str, label: str, rows: list[dict], book, wb: dict | None, rec: dict | None,
@@ -38,9 +43,12 @@ def build_entries(race_id: str, label: str, rows: list[dict], book, wb: dict | N
             "label": label, "recorded_at": now, "source": source, "graded": False, "model": MODEL_TAG}
     out: list[dict] = []
 
-    if wb and wb["status"] == "buy":
-        m = wb["main"]
-        out.append({**base, "strategy": BOX, "kind": "wide", "ev": m.get("ev"), "points": [
+    # 買いだけでなく見送り・再確認の箱も「もし買っていたら」として残す。
+    # 判定どうしの比べと、見込みの的中率の答え合わせに使う（2026-12-11 追加）。
+    m = (wb or {}).get("main") or {}
+    if wb and wb["status"] in BOX_BY_STATUS and "ev" in m:
+        out.append({**base, "strategy": BOX_BY_STATUS[wb["status"]], "kind": "wide", "ev": m.get("ev"),
+                    "judge": wb["status"], "pred_hit": m.get("hit"), "synth": m.get("synth"), "points": [
             {"combo": combo_key("wide", d["combo"]), "stake": d.get("stake") or 100, "odds": d["odds"][0]}
             for d in m["items"]
         ]})
@@ -170,6 +178,7 @@ def render(rows: list[dict]) -> str:
         "",
         "> 回収率100%超で理論上プラス。30〜50レースまでは運の影響が大きいので、数字は参考程度に。",
         "> 三連複は的中率が低く、判断には数百レース必要。複勝(1番人気)は比較用の基準。",
+        "> ワイド3頭BOX(見送り)・(再確認)は、買わなかった箱を「もし買っていたら」で数えたもの（判定の比べ用）。",
         "",
         "## 直近の記録",
         "",
