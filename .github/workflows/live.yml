@@ -6,12 +6,12 @@ name: paper-live
 # 答え合わせ（採点）は毎晩の daily-collect が行う。
 on:
   # 2026-11-03 停止：紙上記録で検証を終えた（ワイド3頭BOX 45R・回収率60%。Issue #2）。
-  # 再開するときは、下の schedule を戻す。
-  # schedule:
-  #   - cron: "11 21 * * *" # 約 JST 06:11
-  #   - cron: "41 22 * * *" # 約 JST 07:41
-  #   - cron: "7 1 * * *" # 約 JST 10:07
-  #   - cron: "37 3 * * *" # 約 JST 12:37
+  # 2026-12-10 再開：記録だけが目的。判定の基準を変える前に、新しい記録で仮説を確かめるため。
+  schedule:
+    - cron: "11 21 * * *" # 約 JST 06:11
+    - cron: "41 22 * * *" # 約 JST 07:41
+    - cron: "7 1 * * *" # 約 JST 10:07
+    - cron: "37 3 * * *" # 約 JST 12:37
   workflow_dispatch: {}
 
 permissions:
