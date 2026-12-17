@@ -2885,3 +2885,5 @@
 [2026-12-17 20:38:21] live: 2レースを判定（本日分終了）
 [2026-12-18 02:14:38] 開催一覧の取得に失敗: RuntimeError: 取得失敗: https://keiba.rakuten.co.jp/race_card/list/RACEID/202612170000000000 (503 Server Error: Service Unavailable for url: https://keiba.rakuten.co.jp/race_card/list/RACEID/202612170000000000)
 [2026-12-18 02:14:38] → クラウドIPが楽天にブロックされている可能性があります。
+[2026-12-18 03:04:51] 開催一覧の取得に失敗: RuntimeError: 取得失敗: https://keiba.rakuten.co.jp/race_card/list/RACEID/202612170000000000 (503 Server Error: Service Unavailable for url: https://keiba.rakuten.co.jp/race_card/list/RACEID/202612170000000000)
+[2026-12-18 03:04:51] → クラウドIPが楽天にブロックされている可能性があります。
